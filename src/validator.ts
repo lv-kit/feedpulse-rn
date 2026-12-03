@@ -1,6 +1,8 @@
 import type { FieldErrorCode } from './errors';
 import type { FeedpulseBlock, FeedpulseForm } from './models';
 
+const CONTROL_ALL = /[\u0000-\u001f\u007f]/g;
+const CONTROL_KEEP_WHITESPACE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function isEmpty(v: unknown): boolean {
@@ -19,10 +21,12 @@ function check(b: FeedpulseBlock, v: unknown): FieldErrorCode | null {
     case 'short_text':
     case 'long_text':
       if (typeof v !== 'string') return 'type';
-      return b.maxLength !== undefined && v.length > b.maxLength ? 'too_long' : null;
+      { // サーバーと同じく制御文字除去（long_text は改行・タブを残す）と trim の後で長さを見る。
+        const text = (b.type === 'long_text' ? v.replace(CONTROL_KEEP_WHITESPACE, '') : v.replace(CONTROL_ALL, '')).trim();
+        return b.maxLength !== undefined && text.length > b.maxLength ? 'too_long' : null; }
     case 'email':
       if (typeof v !== 'string') return 'type';
-      { const text = v.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+      { const text = v.replace(CONTROL_ALL, '').trim();
         if (b.maxLength !== undefined && text.length > b.maxLength) return 'too_long';
         return text.length <= 254 && EMAIL.test(text) ? null : 'invalid_email'; }
     case 'number':
@@ -48,7 +52,7 @@ function check(b: FeedpulseBlock, v: unknown): FieldErrorCode | null {
 /**
  * 項目定義に基づくクライアント側の入力検証。サーバーと同じ語彙で返す。
  * 最終的な判定はサーバー。ここは往復を省くための事前チェック。
- * image / file は未対応（検証しない。送信もしない）。
+ * image / file は検証せず、値をそのままサーバーへ送る。
  */
 export function validateFields(form: FeedpulseForm, fields: Record<string, unknown>): Record<string, FieldErrorCode> {
   const errors: Record<string, FieldErrorCode> = {};

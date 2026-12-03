@@ -11,7 +11,7 @@ Feedpulse React Native SDK。ヘッドレス（UI・スクリーンショット�
 
 > **利用には Feedpulse への登録が必要。** SDK を使う前に <https://feedpulse.stargazy.xyz/> でアカウントを登録し、プロジェクトを作成して公開鍵（`pk_`）を発行する。さらに、プロジェクトに**アプリを登録**する（iOS: bundle ID と Apple Team ID、Android: package name と署名証明書の SHA-256）。未登録のアプリは `app_not_registered` になる。
 
-要件: React Native（`react` / `react-native` は peerDependencies）、iOS 15.0 以上、Android minSdk 23 以上。ネイティブモジュールを含むので Expo Go では動かない（Expo は development build / prebuild が必要）。
+要件: React Native（`react` / `react-native` は peerDependencies）、iOS 15.0 以上、Android minSdk 24 以上。ネイティブモジュールを含むので Expo Go では動かない（Expo は development build / prebuild が必要）。
 
 ### 1. JS パッケージを入れる
 
@@ -105,7 +105,7 @@ try {
 - 型: `FeedpulseConfig` / `FeedpulseForm` / `FeedpulseBlock` / `SubmitReceipt` / `FieldValues`。
 - `FeedpulseError`（`code: FeedpulseErrorCode`、`httpStatus`、`fieldErrors`、`identityCode`、`retryAfterSeconds`、`isRetryable`）。`code` は契約のエラーコード（`invalid_fields` / `identity_invalid` / `rate_limited` / `app_not_registered` / `attestation_failed` など）と、SDK 側の `not_configured` / `network` / `attestation_unavailable` / `unexpected_response`。
 - 差し替え口: `AppAttestor`（既定は `NativeAppAttestor`。`DevInsecureAttestor` はローカル開発サーバー専用）、`FeedpulseTransport`（既定は `fetch`）、`ConfigStore`（既定は `NativeConfigStore`）。
-- `validateFields(form, fields)`: 入力検証。値の型は short_text / long_text / email / select / radio = `string`、number / rating = `number`、checkbox = `string[]`。image / file は未対応（検証しない。送信もしない）。
+- `validateFields(form, fields)`: 入力検証。値の型は short_text / long_text / email / select / radio = `string`、number / rating = `number`、checkbox = `string[]`。image / file は検証せず、値をそのままサーバーへ送る。
 
 ### 挙動
 
@@ -151,7 +151,7 @@ maven {
 ```
 - アプリ証明用に、iOS は DeviceCheck / CryptoKit（OS 標準）をリンクし、Android は `com.google.android.play:integrity:1.5.0`（Maven Central / Google）に依存する。
 - 最低 iOS は 15.0（iOS SDK に合わせる）。
-- 上限値 (`TARGET_LIMITS`) は web main の `packages/shared/src/context.ts` と一致済み（id 128 / label 200 / screen,path 512）。サーバーは id・path 超過で target ごと捨てる。
+- 上限値 (`TARGET_LIMITS`) は web main の `packages/shared/src/context.ts` と一致済み（id 128 / label 200 / screen,path 512）。サーバーは id・path 超過で target ごと捨てる。screen は上限超過、または `Settings:Profile` のように http / https 以外の scheme 付きなら screen だけを送らない（target は残る）。
 
 ## 検証範囲
 
