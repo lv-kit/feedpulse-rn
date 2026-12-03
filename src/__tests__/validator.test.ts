@@ -23,3 +23,15 @@ test('評価値は 1 以上の整数で上限以下とする', () => {
   expect(validateFields(form, { rating: 6 })).toEqual({ rating: 'out_of_range' });
   expect(validateFields(form, { rating: 5 })).toEqual({});
 });
+
+test('テキストはサーバーと同じ前処理（制御文字除去・trim。long_text は改行を残す）の後で長さを判定する', () => {
+  const text = (type: 'short_text' | 'long_text'): FeedpulseForm => ({
+    ...form,
+    blocks: [{ id: 't', type, label: 'T', required: false, options: [], maxLength: 5 }],
+  });
+  expect(validateFields(text('short_text'), { t: '  abcde  ' })).toEqual({});
+  expect(validateFields(text('short_text'), { t: 'ab\u0000cde\n' })).toEqual({});
+  expect(validateFields(text('short_text'), { t: 'abcdef' })).toEqual({ t: 'too_long' });
+  expect(validateFields(text('long_text'), { t: ' ab\ncd ' })).toEqual({});
+  expect(validateFields(text('long_text'), { t: 'abc\ndef' })).toEqual({ t: 'too_long' });
+});

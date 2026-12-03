@@ -1,6 +1,6 @@
 /**
  * `context.auto.target` の型とサニタイズ。
- * スキーマの正本は lv-kit/feedpulse-web #106 (packages/shared/src/context.ts)。
+ * スキーマの正本は lv-kit/feedpulse-web (packages/shared/src/context.ts)。
  * 上限値は web の packages/shared/src/context.ts (MAX_TARGET_ID 等) と一致させる。
  * サーバーは超過時に target ごと捨てるので、SDK 側で事前に整える。
  */
@@ -55,6 +55,14 @@ function str(v: unknown, max: number, truncate = false): string | undefined | nu
   return s === '' ? undefined : s;
 }
 
+/** web の targetScreenSchemeForbidden と同じ。http / https 以外の scheme 付き（例 `Settings:Profile`）は server が target ごと捨てる。 */
+function screenSchemeForbidden(s: string): boolean {
+  const m = /^([A-Za-z][A-Za-z0-9+.-]*):/.exec(s);
+  if (!m) return false;
+  const scheme = m[1]!.toLowerCase();
+  return scheme !== 'http' && scheme !== 'https';
+}
+
 function rect(v: unknown): TargetRect | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const r = v as Record<string, unknown>;
@@ -69,8 +77,8 @@ function rect(v: unknown): TargetRect | undefined {
 }
 
 /**
- * ネイティブから返った値を #106 の形に整える。
- * `platform` は常に 'react-native' で上書きする（Issue #116）。
+ * ネイティブから返った値をサーバーの target の形に整える。
+ * `platform` は常に 'react-native' で上書きする。
  * id と path のどちらも無ければ null（サーバーも捨てる）。
  */
 export function sanitizeTarget(raw: unknown): FeedpulseTarget | null {
@@ -81,10 +89,10 @@ export function sanitizeTarget(raw: unknown): FeedpulseTarget | null {
   const id = str(r.id, TARGET_LIMITS.id);
   const path = str(r.path, TARGET_LIMITS.path);
   const label = str(r.label, TARGET_LIMITS.label, true);
-  // id / path が上限超過・型違いならサーバーが target ごと捨てるので null。screen は欠落扱いで続行。
+  // id / path が上限超過・型違いならサーバーが target ごと捨てるので null。screen は上限超過・型違い・http/https 以外の scheme 付きなら欠落扱いで続行。
   if (id === null || path === null) return null;
   if (!id && !path) return null;
-  if (screen) target.screen = screen;
+  if (screen && !screenSchemeForbidden(screen)) target.screen = screen;
   if (id) target.id = id;
   if (path) target.path = path;
   const rc = rect(r.rect);

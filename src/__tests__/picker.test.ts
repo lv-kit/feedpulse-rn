@@ -60,7 +60,7 @@ test('cancelPickTarget はネイティブへ委譲', () => {
   expect(cancel).toHaveBeenCalled();
 });
 
-describe('sanitizeTarget (web #106 と同一規則)', () => {
+describe('sanitizeTarget (web の context.ts と同一規則)', () => {
   test('制御文字除去・label は 200 に切り詰め・NaN rect は捨てる', () => {
     const t = sanitizeTarget({ id: 'a\u0000b', label: 'x'.repeat(500), rect: { x: NaN, y: 0, w: 1, h: 1 } });
     expect(t?.id).toBe('ab');
@@ -81,6 +81,13 @@ describe('sanitizeTarget (web #106 と同一規則)', () => {
     expect(sanitizeTarget({ id: 'x'.repeat(128) })?.id).toHaveLength(128);
     expect(sanitizeTarget({ id: 123 })).toBeNull();
     expect(sanitizeTarget('x')).toBeNull();
+  });
+  test('screen: http/https 以外の scheme 付きは screen だけ捨てて target は残す', () => {
+    expect(sanitizeTarget({ id: 'a', screen: 'Settings:Profile' })).toEqual({ platform: 'react-native', id: 'a' });
+    expect(sanitizeTarget({ id: 'a', screen: 'myapp://home' })?.screen).toBeUndefined();
+    expect(sanitizeTarget({ id: 'a', screen: 'https://example.com/x' })?.screen).toBe('https://example.com/x');
+    expect(sanitizeTarget({ id: 'a', screen: 'Settings' })?.screen).toBe('Settings');
+    expect(sanitizeTarget({ id: 'a', screen: 'x'.repeat(513) })?.screen).toBeUndefined();
   });
   test('platform は react-native に上書き', () => {
     expect(sanitizeTarget({ platform: 'ios', id: 'a' })?.platform).toBe('react-native');
