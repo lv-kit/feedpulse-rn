@@ -9,6 +9,10 @@ export interface NativeEnvironment {
   os: string;
   /** IANA タイムゾーン名。 */
   timezone: string;
+  /** アプリのバイナリ版。iOS は CFBundleShortVersionString、Android は versionName。取れなければ無い。 */
+  appVersion?: string;
+  /** iOS は CFBundleVersion、Android は longVersionCode。取れなければ無い。 */
+  appBuild?: string;
 }
 
 /**

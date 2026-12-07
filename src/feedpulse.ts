@@ -14,6 +14,12 @@ export interface ConfigureOptions {
   /** 既定は本番。https のみ（開発用の localhost / 127.0.0.1 / 10.0.2.2 は http 可）。 */
   baseUrl?: string;
   retryPolicy?: Partial<RetryPolicy>;
+  /** `context.app.version`。指定するとアプリのバイナリ版（iOS: CFBundleShortVersionString、Android: versionName）より優先する。 */
+  appVersion?: string;
+  /** `context.app.build`。指定するとアプリのビルド番号（iOS: CFBundleVersion、Android: versionCode）より優先する。 */
+  appBuild?: string | number;
+  /** `context.app.environment`（production / staging など）。自動検出はせず、指定したときだけ送る。 */
+  environment?: string;
   /** 主にテスト用の差し替え口。 */
   attestor?: AppAttestor;
   transport?: FeedpulseTransport;

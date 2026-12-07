@@ -1,6 +1,6 @@
 jest.mock('react-native', () => ({ NativeModules: {}, Platform: { OS: 'ios' } }));
 
-import { FeedpulseClient } from '../client';
+import { FeedpulseClient, FeedpulseClientOptions } from '../client';
 import { Feedpulse, configure, getClient } from '../feedpulse';
 import { MemoryConfigStore } from '../store';
 import { FetchTransport } from '../transport';
@@ -10,7 +10,7 @@ import { CONFIG_BODY, FakeAttestor, FakeServer, FORM_ID, fx, json, NOW_MS, res }
 
 const ENV = { platform: 'ios' as const, appId: 'com.example.app', os: 'iOS 18.1', timezone: 'Asia/Tokyo' };
 
-function setup(handlers: ConstructorParameters<typeof FakeServer>[0] = {}, opts: { store?: MemoryConfigStore; now?: () => number; attest?: () => any } = {}) {
+function setup(handlers: ConstructorParameters<typeof FakeServer>[0] = {}, opts: { store?: MemoryConfigStore; now?: () => number; attest?: () => any; env?: typeof ENV & { appVersion?: string; appBuild?: string }; client?: Partial<FeedpulseClientOptions> } = {}) {
   const server = new FakeServer({
     'POST /v1/native/challenge': () => res(fx('challenge-ok').response),
     'POST /v1/native/session': () => res(fx('session-ok-app-attest-assertion').response),
@@ -18,7 +18,7 @@ function setup(handlers: ConstructorParameters<typeof FakeServer>[0] = {}, opts:
     'POST /v1/submit': () => res(fx('submit-ok').response),
     ...handlers,
   });
-  const attestor = new FakeAttestor(ENV, opts.attest ?? (() => ({ type: 'app_attest_assertion', keyId: 'a2V5SWQ=', assertion: 'YXNzZXJ0aW9u' })));
+  const attestor = new FakeAttestor(opts.env ?? ENV, opts.attest ?? (() => ({ type: 'app_attest_assertion', keyId: 'a2V5SWQ=', assertion: 'YXNzZXJ0aW9u' })));
   const sleeps: number[] = [];
   const store = opts.store ?? new MemoryConfigStore();
   let clock = NOW_MS;
@@ -31,6 +31,7 @@ function setup(handlers: ConstructorParameters<typeof FakeServer>[0] = {}, opts:
     now: opts.now ?? (() => clock),
     sleep: async (ms) => void sleeps.push(ms),
     newIdempotencyKey: () => 'generated-key-0123456789',
+    ...opts.client,
   });
   return { server, attestor, client, sleeps, store, advance: (ms: number) => (clock += ms) };
 }
@@ -45,6 +46,41 @@ test('Origin を付けない・URL 末尾スラッシュを吸収・冪等キー
   const sent = JSON.parse(server.calls.find((c) => c.url.endsWith('/v1/submit'))!.body!);
   expect(sent.idempotencyKey).toBe('generated-key-0123456789');
   expect(sent.context.auto).toMatchObject({ os: 'iOS 18.1', timezone: 'Asia/Tokyo' });
+});
+
+describe('context.app', () => {
+  const appOf = (server: FakeServer) => JSON.parse(server.calls.find((c) => c.url.endsWith('/v1/submit'))!.body!).context.app;
+
+  test('ネイティブから読んだバージョン・ビルドを載せ、sdk は react-native', async () => {
+    const { client, server } = setup({}, { env: { ...ENV, appVersion: '1.1.0', appBuild: '45' } });
+    await client.submit({ formId: FORM_ID, fields });
+    expect(appOf(server)).toEqual({ version: '1.1.0', build: '45', sdk: 'react-native' });
+  });
+
+  test('設定の appVersion / appBuild / environment が自動取得より優先される（契約 fixture の値）', async () => {
+    const app = fx('submit-ok-app-info').request.body.context.app;
+    const { client, server } = setup(
+      {},
+      { env: { ...ENV, appVersion: '9.9.9', appBuild: '999' }, client: { appVersion: app.version, appBuild: app.build, environment: app.environment } },
+    );
+    await client.submit({ formId: FORM_ID, fields });
+    expect(appOf(server)).toEqual({ version: app.version, build: app.build, environment: app.environment, sdk: 'react-native' });
+  });
+
+  test('数値の appBuild は文字列にして送る', async () => {
+    const { client, server } = setup({}, { client: { appBuild: 45 } });
+    await client.submit({ formId: FORM_ID, fields });
+    expect(appOf(server)).toEqual({ build: '45', sdk: 'react-native' });
+  });
+
+  test('未設定・空・長すぎる値は送らない（sdk だけ載る）。environment は自動検出しない', async () => {
+    const { client, server } = setup(
+      {},
+      { env: { ...ENV, appVersion: '', appBuild: 'x'.repeat(65) }, client: { appVersion: '  ', environment: '' } },
+    );
+    await client.submit({ formId: FORM_ID, fields });
+    expect(appOf(server)).toEqual({ sdk: 'react-native' });
+  });
 });
 
 test('項目定義に無いキーは無視し、送信内容から除く', async () => {

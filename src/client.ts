@@ -27,6 +27,12 @@ export interface FeedpulseClientOptions {
   sleep?: (ms: number) => Promise<void>;
   newIdempotencyKey?: () => string;
   deviceContext?: (env: AppEnvironment) => Record<string, string>;
+  /** `context.app.version`。指定するとネイティブから読んだアプリのバージョンより優先する（例: package.json の version）。 */
+  appVersion?: string;
+  /** `context.app.build`。指定するとネイティブから読んだビルド番号より優先する。 */
+  appBuild?: string | number;
+  /** `context.app.environment`（production / staging など）。自動検出はせず、指定したときだけ送る。 */
+  environment?: string;
 }
 
 export interface SubmitOptions {
@@ -74,6 +80,16 @@ function defaultDeviceContext(env: AppEnvironment): Record<string, string> {
   return out;
 }
 
+const APP_VERSION_MAX = 64;
+const APP_BUILD_MAX = 64;
+const APP_ENVIRONMENT_MAX = 64;
+
+/** 空・長すぎる値は送らない（サーバーが正規化・不正値の破棄をするので、ここでは長さだけ見る）。 */
+function appValue(v: unknown, max: number): string | undefined {
+  const s = typeof v === 'number' ? (Number.isFinite(v) ? String(v) : '') : typeof v === 'string' ? v.trim() : '';
+  return s !== '' && s.length <= max ? s : undefined;
+}
+
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
@@ -97,6 +113,9 @@ export class FeedpulseClient {
   private readonly newKey: () => string;
   private readonly deviceContext: (env: AppEnvironment) => Record<string, string>;
   private readonly base: string;
+  private readonly appVersion?: string | number;
+  private readonly appBuild?: string | number;
+  private readonly appEnvironment?: string;
 
   private session: Session | null = null;
   /** サーバー時刻 - 端末時刻（ミリ秒）。端末の時計ずれで毎回「期限間近」にならないよう、session 応答の Date ヘッダーから求める。 */
@@ -126,6 +145,9 @@ export class FeedpulseClient {
     this.sleep = o.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.newKey = o.newIdempotencyKey ?? randomIdempotencyKey;
     this.deviceContext = o.deviceContext ?? defaultDeviceContext;
+    this.appVersion = o.appVersion;
+    this.appBuild = o.appBuild;
+    this.appEnvironment = o.environment;
   }
 
   private get cacheKey(): string {
@@ -279,6 +301,15 @@ export class FeedpulseClient {
       if (t) auto.target = t;
     }
     const context: Record<string, unknown> = { auto };
+    const app: Record<string, string> = {};
+    const version = appValue(this.appVersion, APP_VERSION_MAX) ?? appValue(env.appVersion, APP_VERSION_MAX);
+    if (version) app.version = version;
+    const build = appValue(this.appBuild, APP_BUILD_MAX) ?? appValue(env.appBuild, APP_BUILD_MAX);
+    if (build) app.build = build;
+    const environment = appValue(this.appEnvironment, APP_ENVIRONMENT_MAX);
+    if (environment) app.environment = environment;
+    app.sdk = 'react-native';
+    context.app = app;
     if (o.custom && Object.keys(o.custom).length > 0) context.custom = o.custom;
     if (this.identityToken) context.identity = this.identityToken;
     const body = JSON.stringify({ formId: o.formId, idempotencyKey: key, fields: sendFields, context });

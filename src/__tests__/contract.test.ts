@@ -1,6 +1,6 @@
 jest.mock('react-native', () => ({ NativeModules: {}, Platform: { OS: 'ios' } }));
 
-import { FeedpulseClient } from '../client';
+import { FeedpulseClient, FeedpulseClientOptions } from '../client';
 import { MemoryConfigStore } from '../store';
 import { CHALLENGE, CONFIG_BODY, FakeAttestor, FakeServer, FORM_ID, Fixture, fixtures, fx, json, NOW_MS, res, SESSION } from './helpers';
 
@@ -16,7 +16,7 @@ function subst(v: any, map: Record<string, string>): any {
   return v;
 }
 
-function build(platform: 'ios' | 'android', handlers: ConstructorParameters<typeof FakeServer>[0], attestation?: any) {
+function build(platform: 'ios' | 'android', handlers: ConstructorParameters<typeof FakeServer>[0], attestation?: any, clientOptions: Partial<FeedpulseClientOptions> = {}) {
   const server = new FakeServer({
     'POST /v1/native/challenge': () => res(fx('challenge-ok').response),
     'POST /v1/native/session': () => res(fx('session-ok-play-integrity').response),
@@ -33,6 +33,7 @@ function build(platform: 'ios' | 'android', handlers: ConstructorParameters<type
     now: () => NOW_MS,
     sleep: async (ms) => void sleeps.push(ms),
     deviceContext: () => ({ os: 'Android 15', locale: 'ja-JP' }),
+    ...clientOptions,
   });
   return { server, attestor, client, sleeps };
 }
@@ -117,10 +118,17 @@ describe('POST /v1/submit', () => {
   test.each(submitFixtures.map((f) => [f.name, f] as [string, Fixture]))('%s', async (_n, f) => {
     const platform = f.request.headers['x-feedpulse-platform'] as 'ios' | 'android';
     const body = subst(f.request.body, { '{{formId}}': FORM_ID, '{{identity}}': 'identity.jwt.token' });
-    const { client, server, sleeps } = build(platform, {
-      'GET /v1/config': () => json(200, CONFIG_BODY),
-      'POST /v1/submit': () => res(f.response),
-    });
+    // context.app は設定（appVersion / appBuild / environment）として渡す。sdk は SDK 自身の値（react-native）が載る。
+    const app = body.context?.app;
+    const { client, server, sleeps } = build(
+      platform,
+      {
+        'GET /v1/config': () => json(200, CONFIG_BODY),
+        'POST /v1/submit': () => res(f.response),
+      },
+      undefined,
+      app ? { appVersion: app.version, appBuild: app.build, environment: app.environment } : {},
+    );
     if (body.context?.identity) client.identify(body.context.identity);
     const run = () =>
       client.submit({ formId: body.formId, fields: body.fields, custom: body.context?.custom, idempotencyKey: body.idempotencyKey });
@@ -133,11 +141,13 @@ describe('POST /v1/submit', () => {
       expect(call.headers.Authorization).toBe(`Bearer ${SESSION}`);
       expect(Object.keys(call.headers).map((k) => k.toLowerCase())).not.toContain('origin');
       expect(sent.formId).toBe(body.formId);
-      expect(sent.idempotencyKey).toBe(body.idempotencyKey);
+      if (body.idempotencyKey) expect(sent.idempotencyKey).toBe(body.idempotencyKey);
+      else expect(sent.idempotencyKey).toMatch(/^[A-Za-z0-9_-]{16,64}$/);
       expect(sent.fields).toEqual(body.fields);
       expect(sent.context.custom).toEqual(body.context?.custom);
       expect(sent.context.identity).toBe(body.context?.identity);
       expect(sent.context.auto).toMatchObject(body.context?.auto ?? {});
+      if (app) expect(sent.context.app).toMatchObject({ version: app.version, build: app.build, environment: app.environment, sdk: 'react-native' });
       expect(sent.turnstileToken).toBeUndefined();
       return;
     }
