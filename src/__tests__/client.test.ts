@@ -6,7 +6,7 @@ import { MemoryConfigStore } from '../store';
 import { FetchTransport } from '../transport';
 import { validateFields } from '../validator';
 import { parseForm } from '../models';
-import { CHALLENGE, CONFIG_BODY, FakeAttestor, FakeServer, FORM_ID, fx, json, NOW_MS, res, SESSION } from './helpers';
+import { CONFIG_BODY, FakeAttestor, FakeServer, FORM_ID, fx, json, NOW_MS, res } from './helpers';
 
 const ENV = { platform: 'ios' as const, appId: 'com.example.app', os: 'iOS 18.1', timezone: 'Asia/Tokyo' };
 
@@ -45,6 +45,13 @@ test('Origin を付けない・URL 末尾スラッシュを吸収・冪等キー
   const sent = JSON.parse(server.calls.find((c) => c.url.endsWith('/v1/submit'))!.body!);
   expect(sent.idempotencyKey).toBe('generated-key-0123456789');
   expect(sent.context.auto).toMatchObject({ os: 'iOS 18.1', timezone: 'Asia/Tokyo' });
+});
+
+test('項目定義に無いキーは無視し、送信内容から除く', async () => {
+  const { client, server } = setup();
+  await client.submit({ formId: FORM_ID, fields: { ...fields, unknown_key: 'x' } });
+  const sent = JSON.parse(server.calls.find((c) => c.url.endsWith('/v1/submit'))!.body!);
+  expect(sent.fields).toEqual(fields);
 });
 
 test('不正な冪等キーは送らずに invalid_idempotency_key', async () => {
@@ -369,8 +376,9 @@ describe('validateFields', () => {
   test('サーバーと同じ語彙で返す', () => {
     expect(validateFields(form, {})).toEqual({ t: 'required' });
     expect(validateFields(form, { t: 'abcd', e: 'x', n: 9, r: 'a', c: ['z'], extra: 1 })).toEqual({
-      t: 'too_long', e: 'invalid_email', n: 'out_of_range', r: 'type', c: 'invalid_option', extra: 'type',
+      t: 'too_long', e: 'invalid_email', n: 'out_of_range', r: 'type', c: 'invalid_option',
     });
+    expect(validateFields(form, { t: 'abc', extra: 1 })).toEqual({});
     expect(validateFields(form, { t: 'abc', e: 'a@b.co', n: 3, c: ['a'] })).toEqual({});
     expect(validateFields(form, { t: 1 })).toEqual({ t: 'type' });
     expect(validateFields(form, { t: 'a', n: NaN })).toEqual({ n: 'type' });
@@ -395,6 +403,10 @@ describe('configure', () => {
       'http://localhost:99999',
       'http://localhost:',
       'http://localhost .evil.com',
+      'http://localhost:8787/api?x=a@b',
+      'https://ingest.example.test?x=1',
+      'https://ingest.example.test/api#frag',
+      'https://ingest.example.test#frag',
       'http://',
       'https://',
       'not a url',
@@ -402,7 +414,7 @@ describe('configure', () => {
     ]) {
       expect(() => configure({ publicKey: 'pk_x', baseUrl: bad })).toThrow(expect.objectContaining({ code: 'not_configured' }));
     }
-    expect(configure({ publicKey: 'pk_x', baseUrl: 'http://localhost:8787/api?x=a@b' }).baseUrl).toBe('http://localhost:8787/api?x=a@b');
+    expect(configure({ publicKey: 'pk_x', baseUrl: 'http://localhost:8787/api' }).baseUrl).toBe('http://localhost:8787/api');
     expect(configure({ publicKey: 'pk_x', baseUrl: 'http://127.0.0.1' }).baseUrl).toBe('http://127.0.0.1');
     expect(configure({ publicKey: 'pk_x', baseUrl: 'https://ingest.example.test:8443/' }).baseUrl).toBe('https://ingest.example.test:8443/');
     const c = configure({ publicKey: 'pk_x' });
@@ -443,6 +455,3 @@ describe('FetchTransport', () => {
     await expect(client.refreshConfig()).rejects.toMatchObject({ code: 'network', message: '通信がタイムアウト' });
   });
 });
-
-void CHALLENGE;
-void SESSION;

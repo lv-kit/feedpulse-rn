@@ -37,7 +37,10 @@ export async function pickTarget(options: PickTargetOptions = {}): Promise<Feedp
     if (raw == null) return null;
     const target = sanitizeTarget(raw);
     if (!target) throw new FeedpulsePickError('invalid_target', 'Native picker returned an unusable target');
-    if (options.screen && !target.screen) target.screen = options.screen;
+    if (!target.screen) {
+      const screen = sanitizeTarget({ id: 'x', screen: options.screen })?.screen;
+      if (screen) target.screen = screen;
+    }
     return target;
   } catch (e) {
     if (e instanceof FeedpulsePickError) throw e;

@@ -68,6 +68,7 @@ JS のみの再読み込みでは反映されない。`npx react-native run-ios`
 import { configure, identify, refreshConfig, submit, pickTarget, FeedpulseError } from '@stargazy/feedpulse-rn';
 
 // 1. 起動時に 1 回。baseUrl の既定は本番。
+//    baseUrl は https、または http で localhost / 127.0.0.1 / 10.0.2.2 のみ。認証情報・query・fragment は含められない。
 configure({ publicKey: 'pk_...' });
 
 // 2. 項目定義を取得（失敗時は前回値。isStale で判別）
@@ -126,7 +127,7 @@ const target = await pickTarget({ screen: 'Checkout' }); // キャンセル時�
 ```
 
 - `testID` を付けた要素をタップすると `target.id` に入る（iOS: accessibilityIdentifier、Android: View tag）。
-- 中の文字や子要素をタップしても親の `testID` を `id` にしたいときは、その `View` に `collapsable={false}` を付ける。付けないと、新アーキテクチャ（Fabric）のビュー平坦化で子が親の階層から外れ、子だけが選ばれて `id` が付かない（RN 0.88 の iOS で確認）。
+- 中の文字や子要素をタップしても親の `testID` を `id` にしたいときは、その `View` に `collapsable={false}` を付ける。付けないと、新アーキテクチャ（Fabric）のビュー平坦化で子が親の階層から外れ、子だけが選ばれて `id` が付かない。
 - `target.platform` は常に `react-native`。
 - 入力値は取得しない。`label` は先頭80文字をネイティブへ要求（上限200）。
 - エラー: `FeedpulsePickError` (`unavailable` / `already_picking` / `invalid_target` / `native_error`)。

@@ -18,8 +18,8 @@
     "lint": "oxlint"
   },
   "peerDependencies": {
-    "react": "*",
-    "react-native": "*"
+    "react": ">=18.2.0",
+    "react-native": ">=0.74.0"
   },
   "devDependencies": {
     "@swc/core": "^1.16.22",
