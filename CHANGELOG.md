@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - 送信に `context.app`（`version` / `build` / `environment` / `sdk`）を載せる。iOS / Android のネイティブモジュールがアプリのバージョン・ビルドを読み、`configure` の `appVersion` / `appBuild` / `environment` で上書き・指定できる。`sdk` は常に `react-native`。
 - `DEFAULT_RETRY_POLICY.maxRetries` を 3 から 2 に変更。送信は初回と合わせて最大 3 回試行する（iOS と同じ）。
