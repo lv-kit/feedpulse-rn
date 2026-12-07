@@ -1,6 +1,7 @@
 package dev.feedpulse.reactnative
 
 import android.content.Context
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import com.facebook.react.bridge.Arguments
@@ -109,8 +110,25 @@ class FeedpulsePickerModule(ctx: ReactApplicationContext) : ReactContextBaseJava
         out.putString("appId", reactApplicationContext.packageName)
         out.putString("os", "Android ${Build.VERSION.RELEASE}")
         out.putString("timezone", TimeZone.getDefault().id)
+        try {
+            val pm = reactApplicationContext.packageManager
+            val info = if (Build.VERSION.SDK_INT >= 33) {
+                pm.getPackageInfo(reactApplicationContext.packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(reactApplicationContext.packageName, 0)
+            }
+            info.versionName?.takeIf { it.isNotEmpty() }?.let { out.putString("appVersion", it) }
+            out.putString("appBuild", buildNumber(info).toString())
+        } catch (e: Exception) {
+            // バージョンが取れなくても environment は返す（context.app に version / build を載せないだけ）。
+        }
         promise.resolve(out)
     }
+
+    @Suppress("DEPRECATION")
+    private fun buildNumber(info: PackageInfo): Long =
+        if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
 
     /** classic request。サーバーは復号した判定の nonce == challenge を照合する。 */
     @ReactMethod

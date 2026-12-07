@@ -99,9 +99,22 @@ try {
 }
 ```
 
+### アプリのバージョン情報
+
+`submit` は `context.app`（`version` / `build` / `environment` / `sdk`）を送る。値が空・取得できない項目は送らない。
+
+- `version` / `build`: ネイティブ側がアプリのバイナリ版を読む（iOS は `CFBundleShortVersionString` / `CFBundleVersion`、Android は `versionName` / `longVersionCode`）。`configure` の `appVersion` / `appBuild` を指定するとそちらを優先する（例: `package.json` の `version`）。
+- `environment`: `configure` の `environment`（`production` / `staging` など）を指定したときだけ送る。自動検出はしない。
+- `sdk`: 常に `react-native`。
+- 各値は 64 文字以内。超えた値は送らない。
+
+```ts
+configure({ publicKey: 'pk_...', appVersion: '1.1.0', appBuild: 45, environment: 'staging' });
+```
+
 ### 公開 API
 
-- `configure({ publicKey, baseUrl? })` / `identify(token)` / `refreshConfig()` / `submit({ formId, fields, target?, custom?, idempotencyKey? })`。`Feedpulse.configure(...)` の形でも呼べる。
+- `configure({ publicKey, baseUrl?, appVersion?, appBuild?, environment? })` / `identify(token)` / `refreshConfig()` / `submit({ formId, fields, target?, custom?, idempotencyKey? })`。`Feedpulse.configure(...)` の形でも呼べる。
 - `FeedpulseClient`（`getClient()` / `configure` の戻り値）: 上記の本体。`config` / `lastError` / `loadCachedConfig()`。
 - 型: `FeedpulseConfig` / `FeedpulseForm` / `FeedpulseBlock` / `SubmitReceipt` / `FieldValues`。
 - `FeedpulseError`（`code: FeedpulseErrorCode`、`httpStatus`、`fieldErrors`、`identityCode`、`retryAfterSeconds`、`isRetryable`）。`code` は契約のエラーコード（`invalid_fields` / `identity_invalid` / `rate_limited` / `app_not_registered` / `attestation_failed` など）と、SDK 側の `not_configured` / `network` / `attestation_unavailable` / `unexpected_response`。

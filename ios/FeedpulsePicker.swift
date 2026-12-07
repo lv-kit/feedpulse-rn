@@ -50,12 +50,19 @@ final class FeedpulsePicker: NSObject {
     let os = v.patchVersion > 0
       ? "iOS \(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"
       : "iOS \(v.majorVersion).\(v.minorVersion)"
-    resolve([
+    var env: [String: Any] = [
       "platform": "ios",
       "appId": Bundle.main.bundleIdentifier ?? "",
       "os": os,
       "timezone": TimeZone.current.identifier,
-    ])
+    ]
+    if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String, !version.isEmpty {
+      env["appVersion"] = version
+    }
+    if let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String, !build.isEmpty {
+      env["appBuild"] = build
+    }
+    resolve(env)
   }
 
   /// 鍵 ID が保存済みなら assertion、無ければ鍵を作って attestation。
