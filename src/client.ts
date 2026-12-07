@@ -268,6 +268,10 @@ export class FeedpulseClient {
       throw new FeedpulseError('invalid_fields', { message: '入力が不正', fieldErrors: errors });
     }
 
+    // サーバーは項目定義に無いキーを無視する。送信内容からも除く。
+    const known = new Set(form.blocks.map((b) => b.id));
+    for (const k of Object.keys(sendFields)) if (!known.has(k)) delete sendFields[k];
+
     const env = await this.environment();
     const auto: Record<string, unknown> = { ...this.deviceContext(env) };
     if (o.target && form.allowTarget) {

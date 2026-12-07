@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `validateFields` / `submit` が、項目定義に無いキーをエラー（`invalid_fields`）にせず無視し、送信内容から除くように修正（サーバーと同じ挙動）。
+- `short_text` / `long_text` の `maxLength` 省略時に既定上限（200 / 5000）を適用。`email` は `maxLength` を見ず、サーバーと同じく `invalid_email` で判定する。
+- `pickTarget` の `screen` オプションも他の項目と同じサニタイズ（制御文字除去・trim・512 上限・http / https 以外の scheme 除外）を通す。
+- `configure` が query / fragment を含む `baseUrl` を拒否する。
+- `peerDependencies` に下限（`react >=18.2.0`、`react-native >=0.74.0`）を設定。
+- `feedpulse-react-native.podspec` の `Feedpulse` 依存の下限を `0.1.1` に明記。
 - Android の `pickTarget` が不正なオプション（`labelMaxLength` が数値以外・非整数、`screen` が文字列以外）で Promise を reject しないまま残る問題を修正。`invalid_options` で reject し、UI スレッド内・結果コールバック内の例外も `pick_failed` で reject する（JS 側では `native_error`）。
 - `configure` の `baseUrl` 検証を修正。`http://localhost:80@attacker.example` のように URL の認証情報でローカルホスト判定を回避できた問題を、URL 全体の検証（認証情報・バックスラッシュ・空白・不正なポートの拒否）に変更。
 - 開発用: lint を oxlint（型認識あり）に、TypeScript を 7 系に、Jest の変換を `@swc/jest` に更新（SDK の公開 API に変更なし）。

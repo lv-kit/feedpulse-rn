@@ -25,13 +25,13 @@ let current: FeedpulseClient | null = null;
 const LOCAL_HTTP_HOSTS = ['localhost', '127.0.0.1', '10.0.2.2'];
 
 /**
- * baseUrl を全体で検証する。認証情報（`user@`）・バックスラッシュ・空白/制御文字・不正なポートを拒否し、
+ * baseUrl を全体で検証する。認証情報（`user@`）・query / fragment・バックスラッシュ・空白/制御文字・不正なポートを拒否し、
  * authority（ホスト[:ポート]）を厳密に切り出してから http はローカルホストだけに許可する。
  * （Hermes の `URL` は未実装の getter があるため使わない）
  */
 function isAllowedBaseUrl(baseUrl: string): boolean {
   if (/[\s\u0000-\u001f\u007f\\]/.test(baseUrl)) return false;
-  const m = /^(https?):\/\/([^/?#@]+)(?:[/?#].*)?$/i.exec(baseUrl);
+  const m = /^(https?):\/\/([^/?#@]+)(?:\/[^?#]*)?$/i.exec(baseUrl);
   if (!m) return false;
   const hm = /^([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)(?::(\d{1,5}))?$/.exec(m[2]);
   if (!hm) return false;

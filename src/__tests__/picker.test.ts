@@ -31,6 +31,7 @@ test('二重起動は already_picking、完了後は再実行できる', async (
   let resolve!: (v: unknown) => void;
   pick.mockReturnValueOnce(new Promise((r) => { resolve = r; }));
   const first = pickTarget();
+  await expect(pickTarget()).rejects.toMatchObject({ code: 'already_picking' });
   await expect(pickTarget()).rejects.toBeInstanceOf(FeedpulsePickError);
   resolve(null);
   await first;
@@ -99,4 +100,12 @@ test('native が返す unavailable / already_picking の code をそのまま伝
     pick.mockRejectedValue(Object.assign(new Error('x'), { code }));
     await expect(pickTarget()).rejects.toMatchObject({ code });
   }
+});
+
+test('options.screen もサニタイズする（制御文字除去・trim・512 上限・http/https 以外の scheme 除外）', async () => {
+  pick.mockResolvedValue({ id: 'a' });
+  expect((await pickTarget({ screen: ' Che\u0000ckout ' }))?.screen).toBe('Checkout');
+  expect((await pickTarget({ screen: 'Settings:Profile' }))?.screen).toBeUndefined();
+  expect((await pickTarget({ screen: 'x'.repeat(513) }))?.screen).toBeUndefined();
+  expect((await pickTarget({ screen: 'https://x.test/a' }))?.screen).toBe('https://x.test/a');
 });
