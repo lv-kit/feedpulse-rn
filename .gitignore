@@ -2,3 +2,4 @@ node_modules
 build
 Pods
 *.log
+.DS_Store
