@@ -86,7 +86,7 @@ const APP_ENVIRONMENT_MAX = 64;
 
 /** 空・長すぎる値は送らない（サーバーが正規化・不正値の破棄をするので、ここでは長さだけ見る）。 */
 function appValue(v: unknown, max: number): string | undefined {
-  const s = typeof v === 'number' ? (Number.isFinite(v) ? String(v) : '') : typeof v === 'string' ? v.trim() : '';
+  const s = typeof v === 'number' ? (Number.isSafeInteger(v) && v >= 0 ? String(v) : '') : typeof v === 'string' ? v.trim() : '';
   return s !== '' && s.length <= max ? s : undefined;
 }
 
