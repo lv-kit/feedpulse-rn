@@ -60,7 +60,7 @@ JS のみの再読み込みでは反映されない。`npx react-native run-ios`
 ### 5. プラットフォーム設定
 
 - **iOS**: Xcode の Signing & Capabilities で **App Attest** を有効にする（entitlement `com.apple.developer.devicecheck.appattest-environment`。開発ビルドは `development`、配布は `production`）。サーバー側で開発環境の許可（`APPLE_APP_ATTEST_ALLOW_DEVELOPMENT`）が必要。シミュレーターは App Attest 非対応（`attestation_unavailable`）。
-- **Android**: Play Console でアプリに **Play Integrity API** を有効にし、Google Cloud プロジェクトを紐づける。Google Play 配信（内部テスト含む）の署名で判定される。エミュレーターや Play ストアの無い端末は `attestation_unavailable`。
+- **Android**: Play Console でアプリに **Play Integrity API** を有効にし、Google Cloud プロジェクトを紐づける。トークン要求を特定のプロジェクトに結び付けるときは、利用アプリの `android/app/src/main/AndroidManifest.xml` の `<application>` に、プロジェクト番号（数値）を `<meta-data android:name="dev.feedpulse.CLOUD_PROJECT_NUMBER" android:value="123456789012" />` で書く。未設定ならプロジェクトを指定せずに要求する。数値でない値だと `attest` が失敗する（`attestation_unavailable`）。Google Play 配信（内部テスト含む）の署名で判定される。エミュレーターや Play ストアの無い端末は `attestation_unavailable`。
 
 ## 使い方
 
@@ -106,12 +106,12 @@ try {
 - 型: `FeedpulseConfig` / `FeedpulseForm` / `FeedpulseBlock` / `SubmitReceipt` / `FieldValues`。
 - `FeedpulseError`（`code: FeedpulseErrorCode`、`httpStatus`、`fieldErrors`、`identityCode`、`retryAfterSeconds`、`isRetryable`）。`code` は契約のエラーコード（`invalid_fields` / `identity_invalid` / `rate_limited` / `app_not_registered` / `attestation_failed` など）と、SDK 側の `not_configured` / `network` / `attestation_unavailable` / `unexpected_response`。
 - 差し替え口: `AppAttestor`（既定は `NativeAppAttestor`。`DevInsecureAttestor` はローカル開発サーバー専用）、`FeedpulseTransport`（既定は `fetch`）、`ConfigStore`（既定は `NativeConfigStore`）。
-- `validateFields(form, fields)`: 入力検証。値の型は short_text / long_text / email / select / radio = `string`、number / rating = `number`、checkbox = `string[]`。image / file は検証せず、値をそのままサーバーへ送る。
+- `validateFields(form, fields)`: 入力検証。値の型は short_text / long_text / email / select / radio = `string`、number / rating = `number`、checkbox = `string[]`。image / file は添付のアップロードに未対応で、値はアップロード ID（小文字 UUID）の `string[]`。形式・重複・個数（`maxFiles`）だけを検証する（ファイルの中身・サイズ・種別はサーバーが判定）。
 
 ### 挙動
 
 - セッションは 900 秒有効。期限の 60 秒前に取り直し、`invalid_session` なら取り直して 1 回だけやり直す。challenge の期限切れも 1 回だけやり直す。
-- `submit` は同じ冪等キーで再送する。対象は通信失敗・429・5xx で、最大 3 回（1 秒から倍々、429 は `Retry-After` を優先、上限 120 秒）。キーはアプリ側から渡すこともできる（`^[A-Za-z0-9_-]{16,64}$`）。
+- `submit` は同じ冪等キーで再送する。対象は通信失敗・429・5xx で、最大 3 回試行（初回 + 再送 2 回。待ち時間は 1 秒から倍々、429 は `Retry-After` を優先、上限 120 秒）。キーはアプリ側から渡すこともできる（`^[A-Za-z0-9_-]{16,64}$`）。
 - config のローカル保存は、依存を増やさないためこのパッケージのネイティブモジュール（iOS: UserDefaults、Android: SharedPreferences）に保存する。ネイティブが使えないときはメモリだけ。保存値から復元した config は `isStale: true`。保存値が古くて入力検証に落ちたときは、最新の定義を取り直してから判定する。
 - iOS は端末鍵 ID を UserDefaults に保存し、初回だけ attestation、以降は assertion を送る。サーバーが `attestation_failed` を返したら保存した鍵を捨てる。
 - `Origin` ヘッダーは付けない。`X-FeedPulse-Platform` と `Authorization: Bearer` でネイティブ経路として扱われる。

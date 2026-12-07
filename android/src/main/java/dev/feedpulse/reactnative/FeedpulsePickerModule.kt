@@ -1,6 +1,7 @@
 package dev.feedpulse.reactnative
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
@@ -115,8 +116,10 @@ class FeedpulsePickerModule(ctx: ReactApplicationContext) : ReactContextBaseJava
     @ReactMethod
     fun attest(challenge: String, promise: Promise) {
         try {
+            val builder = IntegrityTokenRequest.builder().setNonce(challenge)
+            cloudProjectNumber()?.let { builder.setCloudProjectNumber(it) }
             IntegrityManagerFactory.create(reactApplicationContext)
-                .requestIntegrityToken(IntegrityTokenRequest.builder().setNonce(challenge).build())
+                .requestIntegrityToken(builder.build())
                 .addOnSuccessListener {
                     val out = Arguments.createMap()
                     out.putString("type", "play_integrity")
@@ -127,6 +130,28 @@ class FeedpulsePickerModule(ctx: ReactApplicationContext) : ReactContextBaseJava
         } catch (e: Exception) {
             promise.reject("play_integrity_failed", e.message, e)
         }
+    }
+
+    /**
+     * 利用アプリの AndroidManifest `<application>` の `<meta-data android:name="dev.feedpulse.CLOUD_PROJECT_NUMBER">`
+     * （Play Integrity の Google Cloud プロジェクト番号）。未設定なら null（プロジェクトを指定しない）。
+     * 数値でない値は `IllegalArgumentException`。
+     */
+    @Suppress("DEPRECATION")
+    private fun cloudProjectNumber(): Long? {
+        val ctx = reactApplicationContext
+        val meta = ctx.packageManager.getApplicationInfo(ctx.packageName, PackageManager.GET_META_DATA).metaData ?: return null
+        val raw = meta.get(CLOUD_PROJECT_NUMBER_KEY) ?: return null
+        val number = when (raw) {
+            is Int -> raw.toLong()
+            is Long -> raw
+            is String -> raw.trim().toLongOrNull()
+            else -> null
+        }
+        if (number == null || number <= 0) {
+            throw IllegalArgumentException("$CLOUD_PROJECT_NUMBER_KEY must be a positive integer")
+        }
+        return number
     }
 
     @ReactMethod
@@ -142,6 +167,10 @@ class FeedpulsePickerModule(ctx: ReactApplicationContext) : ReactContextBaseJava
     fun storeWrite(key: String, value: String, promise: Promise) {
         prefs().edit().putString(key, value).apply()
         promise.resolve(null)
+    }
+
+    private companion object {
+        const val CLOUD_PROJECT_NUMBER_KEY = "dev.feedpulse.CLOUD_PROJECT_NUMBER"
     }
 
     private fun prefs() = reactApplicationContext.getSharedPreferences("dev.feedpulse", Context.MODE_PRIVATE)

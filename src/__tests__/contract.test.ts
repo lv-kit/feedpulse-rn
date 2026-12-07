@@ -155,8 +155,8 @@ describe('POST /v1/submit', () => {
     if (e.code === 'identity_invalid') expect(e.identityCode).toBe(f.response.body.code);
     if (e.code === 'rate_limited') {
       // 429 は同じ冪等キーで再送し、Retry-After を待つ
-      expect(server.count('POST /v1/submit')).toBe(4);
-      expect(sleeps).toEqual([30_000, 30_000, 30_000]);
+      expect(server.count('POST /v1/submit')).toBe(3);
+      expect(sleeps).toEqual([30_000, 30_000]);
       const keys = new Set(server.calls.filter((c) => c.url.endsWith('/v1/submit')).map((c) => JSON.parse(c.body!).idempotencyKey));
       expect(keys.size).toBe(1);
       expect([...keys][0]).toMatch(/^[A-Za-z0-9_-]{16,64}$/);

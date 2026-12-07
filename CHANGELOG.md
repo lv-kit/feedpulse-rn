@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `DEFAULT_RETRY_POLICY.maxRetries` を 3 から 2 に変更。送信は初回と合わせて最大 3 回試行する（iOS と同じ）。
+- `validateFields` が `image` / `file` ブロックのアップロード ID（小文字 UUID の配列）の形式・重複・個数（`maxFiles`）を検証する（サーバーと同じ規則）。
+- Android の Play Integrity の Cloud プロジェクト番号を、AndroidManifest の `<meta-data android:name="dev.feedpulse.CLOUD_PROJECT_NUMBER">` で指定できるようにした。
 - `validateFields` / `submit` が、項目定義に無いキーをエラー（`invalid_fields`）にせず無視し、送信内容から除くように修正（サーバーと同じ挙動）。
 - `short_text` / `long_text` の `maxLength` 省略時に既定上限（200 / 5000）を適用。`email` は `maxLength` を見ず、サーバーと同じく `invalid_email` で判定する。
 - `pickTarget` の `screen` オプションも他の項目と同じサニタイズ（制御文字除去・trim・512 上限・http / https 以外の scheme 除外）を通す。
