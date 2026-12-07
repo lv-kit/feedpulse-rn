@@ -6,6 +6,7 @@ const CONTROL_KEEP_WHITESPACE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/
 const DEFAULT_SHORT_MAX = 200;
 const DEFAULT_LONG_MAX = 5000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 function isEmpty(v: unknown): boolean {
   if (v === null || v === undefined) return true;
@@ -46,6 +47,11 @@ function check(b: FeedpulseBlock, v: unknown): FieldErrorCode | null {
     case 'checkbox':
       if (!Array.isArray(v) || v.some((x) => typeof x !== 'string')) return 'type';
       return v.every((x) => b.options.some((o) => o.value === x)) ? null : 'invalid_option';
+    case 'image':
+    case 'file':
+      if (!Array.isArray(v)) return 'type';
+      if (v.some((x) => typeof x !== 'string' || !UUID.test(x)) || new Set(v).size !== v.length) return 'invalid_upload';
+      return b.maxFiles !== undefined && v.length > b.maxFiles ? 'too_many_files' : null;
     default:
       return null;
   }
@@ -54,13 +60,12 @@ function check(b: FeedpulseBlock, v: unknown): FieldErrorCode | null {
 /**
  * 項目定義に基づくクライアント側の入力検証。サーバーと同じ語彙で返す。
  * 最終的な判定はサーバー。ここは往復を省くための事前チェック。
- * image / file は検証せず、値をそのままサーバーへ送る。
+ * image / file はアップロード ID（小文字 UUID）の配列の形式・重複・個数だけを見る（中身・サイズ・種別はサーバー）。
  * 項目定義に無いキーはサーバーと同じく無視する（エラーにしない）。
  */
 export function validateFields(form: FeedpulseForm, fields: Record<string, unknown>): Record<string, FieldErrorCode> {
   const errors: Record<string, FieldErrorCode> = {};
   for (const b of form.blocks) {
-    if (b.type === 'image' || b.type === 'file') continue;
     const v = fields[b.id];
     if (isEmpty(v)) {
       if (b.required) errors[b.id] = 'required';

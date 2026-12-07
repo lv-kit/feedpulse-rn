@@ -164,7 +164,7 @@ describe('submit の再送', () => {
     expect(new Set(keys).size).toBe(1);
   });
 
-  test('network エラーは最大 3 回再送して network で終わる', async () => {
+  test('network エラーは初回と再送 2 回の計 3 回試行して network で終わる', async () => {
     const { client, server } = setup({
       'POST /v1/submit': () => {
         throw new Error('offline');
@@ -172,7 +172,7 @@ describe('submit の再送', () => {
     });
     const e: any = await client.submit({ formId: FORM_ID, fields }).catch((x) => x);
     expect(e.code).toBe('network');
-    expect(server.count('POST /v1/submit')).toBe(4);
+    expect(server.count('POST /v1/submit')).toBe(3);
     expect(client.lastError?.code).toBe('network');
   });
 
@@ -369,7 +369,7 @@ describe('validateFields', () => {
         { id: 'n', type: 'number', label: 'n', required: false, min: 1, max: 5 },
         { id: 'r', type: 'rating', label: 'r', required: false, min: 1, max: 5 },
         { id: 'c', type: 'checkbox', label: 'c', required: false, options: [{ value: 'a', label: 'A' }] },
-        { id: 'f', type: 'file', label: 'f', required: true },
+        { id: 'f', type: 'file', label: 'f', required: false, maxFiles: 2 },
       ],
     },
   });
@@ -382,6 +382,16 @@ describe('validateFields', () => {
     expect(validateFields(form, { t: 'abc', e: 'a@b.co', n: 3, c: ['a'] })).toEqual({});
     expect(validateFields(form, { t: 1 })).toEqual({ t: 'type' });
     expect(validateFields(form, { t: 'a', n: NaN })).toEqual({ n: 'type' });
+  });
+  test('image / file はアップロード ID（UUID）の形式・重複・個数を見る', () => {
+    const u1 = '11111111-1111-4111-8111-111111111111';
+    const u2 = '22222222-2222-4222-8222-222222222222';
+    const u3 = '33333333-3333-4333-8333-333333333333';
+    expect(validateFields(form, { t: 'a', f: u1 })).toEqual({ f: 'type' });
+    expect(validateFields(form, { t: 'a', f: ['nope'] })).toEqual({ f: 'invalid_upload' });
+    expect(validateFields(form, { t: 'a', f: [u1, u1] })).toEqual({ f: 'invalid_upload' });
+    expect(validateFields(form, { t: 'a', f: [u1, u2, u3] })).toEqual({ f: 'too_many_files' });
+    expect(validateFields(form, { t: 'a', f: [u1, u2] })).toEqual({});
   });
 });
 
