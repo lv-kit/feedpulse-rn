@@ -25,7 +25,7 @@ npm install @stargazy/feedpulse-rn
 `ios/Podfile` に、ネイティブ SDK（`Feedpulse`）を Git のタグで指定して追加する（CocoaPods のトランクには未公開）。
 
 ```ruby
-pod 'Feedpulse', :git => 'https://github.com/lv-kit/feedpulse-ios.git', :tag => '0.1.1'
+pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.1.1'
 ```
 
 ```bash
@@ -82,7 +82,11 @@ identify(jwtFromYourBackend); // null で解除
 try {
   const receipt = await submit({
     formId: form.id,
-    fields: { title: 'ログインできない', severity: 'high' },
+    // キーは項目定義のブロック ID（`b_` + 英数字 8 文字）。ラベルはフォームの定義に合わせる。
+    fields: {
+      [form.blocks.find((b) => b.label === '件名')!.id]: 'ログインできない',
+      [form.blocks.find((b) => b.label === '重要度')!.id]: 'high', // select / radio は options の value
+    },
     target, // pickTarget の結果（任意）。form.allowTarget のときだけ送る
     custom: { plan: 'pro' }, // context.custom（任意）
   });
@@ -147,10 +151,10 @@ const target = await pickTarget({ screen: 'Checkout' }); // キャンセル時�
 - `cancelPickTarget()` で実行中のピッカーを閉じる（`pickTarget` は null で解決）。
 
 ## ネイティブ依存
-- iOS: `Feedpulse`（CocoaPods, lv-kit/feedpulse-ios）に依存する。トランクには未公開なので、利用アプリの `ios/Podfile` に次を追加する。
+- iOS: `Feedpulse`（CocoaPods, stargazy-xyz/feedpulse-ios）に依存する。トランクには未公開なので、利用アプリの `ios/Podfile` に次を追加する。
 
 ```ruby
-pod 'Feedpulse', :git => 'https://github.com/lv-kit/feedpulse-ios.git', :tag => '0.1.1'
+pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.1.1'
 ```
 - Android: `com.feedpulse:feedpulse-picker:0.1.1` に依存する。GitHub Packages（`https://maven.pkg.github.com/lv-kit/feedpulse-android`）から取得するので、利用アプリの `android/build.gradle` の `allprojects.repositories` に次を追加する（`read:packages` 権限のトークンが要る）。
 
