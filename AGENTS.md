@@ -1,7 +1,7 @@
 # FeedPulse React Native — エージェント向けガイド
 
 FeedPulse（Cloudflare Workers 上のフィードバック収集・配信 SaaS）の React Native 向けクライアント。React Native ベースのクロスプラットフォームアプリ。
-バックエンド API は `lv-kit/feedpulse-web` の `apps/ingest`（公開 API）。API の仕様変更はそちらを正とする。
+バックエンド API は `stargazy-xyz/feedpulse-web` の `apps/ingest`（公開 API）。API の仕様変更はそちらを正とする。
 
 定義されていないコマンドを推測で書かない。
 
@@ -9,7 +9,7 @@ FeedPulse（Cloudflare Workers 上のフィードバック収集・配信 SaaS�
 
 - `src/`: TypeScript の SDK 本体（公開 API は `src/index.ts`。`package.json` の `main` / `types` は `src/index.ts` を直接指す。ビルド成果物は無い）
 - `src/__tests__/`: Jest のテスト。`fixtures/contract.json` が API 契約 fixture
-- `ios/`・`android/`・`feedpulse-react-native.podspec`: ネイティブ側（target picker 等）。iOS は `Feedpulse` Pod（`lv-kit/feedpulse-ios`）、Android は `com.feedpulse:feedpulse-picker`（`lv-kit/feedpulse-android`）の版に依存する。版は `podspec` と `android/build.gradle` で指定する
+- `ios/`・`android/`・`feedpulse-react-native.podspec`: ネイティブ側（target picker 等）。iOS は `Feedpulse` Pod（`stargazy-xyz/feedpulse-ios`）、Android は `com.feedpulse:feedpulse-picker`（`stargazy-xyz/feedpulse-android`）の版に依存する。版は `podspec` と `android/build.gradle` で指定する
 
 ## 検証
 
@@ -27,7 +27,7 @@ npm pack --dry-run
 
 ## API 契約
 
-- 正本は `lv-kit/feedpulse-web` の `apps/ingest` と `packages/shared/src/native/fixtures/contract.json`。`src/__tests__/fixtures/contract.json` はその複製で、`contract.test.ts` がサーバーのモックとして読む
+- 正本は `stargazy-xyz/feedpulse-web` の `apps/ingest` と `packages/shared/src/native/fixtures/contract.json`。`src/__tests__/fixtures/contract.json` はその複製で、`contract.test.ts` がサーバーのモックとして読む
 - fixture をこのリポジトリで編集しない。API が変わるときは web 側を直してから複製を差し替える
 - 契約テストが落ちたら、テストや fixture を合わせて通すのではなく、web 側の契約との差を先に確認する
 
