@@ -45,7 +45,7 @@ gpr.key=<read:packages 権限のトークン>
 
 ```groovy
 maven {
-    url = uri("https://maven.pkg.github.com/lv-kit/feedpulse-android")
+    url = uri("https://maven.pkg.github.com/stargazy-xyz/feedpulse-android")
     credentials {
         username = project.findProperty("gpr.user")
         password = project.findProperty("gpr.key")
@@ -156,11 +156,11 @@ const target = await pickTarget({ screen: 'Checkout' }); // キャンセル時�
 ```ruby
 pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.3.0'
 ```
-- Android: `com.feedpulse:feedpulse-picker:0.4.0` に依存する。GitHub Packages（`https://maven.pkg.github.com/lv-kit/feedpulse-android`）から取得するので、利用アプリの `android/build.gradle` の `allprojects.repositories` に次を追加する（`read:packages` 権限のトークンが要る）。
+- Android: `com.feedpulse:feedpulse-picker:0.4.0` に依存する。GitHub Packages（`https://maven.pkg.github.com/stargazy-xyz/feedpulse-android`）から取得するので、利用アプリの `android/build.gradle` の `allprojects.repositories` に次を追加する（`read:packages` 権限のトークンが要る）。
 
 ```groovy
 maven {
-    url = uri("https://maven.pkg.github.com/lv-kit/feedpulse-android")
+    url = uri("https://maven.pkg.github.com/stargazy-xyz/feedpulse-android")
     credentials {
         username = project.findProperty("gpr.user")
         password = project.findProperty("gpr.key")
