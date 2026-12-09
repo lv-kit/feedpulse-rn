@@ -34,7 +34,7 @@ cd ios && pod install
 
 ### 3. Android
 
-ネイティブ SDK（`com.feedpulse:feedpulse-picker:0.3.0`）は GitHub Packages にある。`read:packages` 権限のトークンを `~/.gradle/gradle.properties` に書く（コミットしない）。
+ネイティブ SDK（`com.feedpulse:feedpulse-picker:0.4.0`）は GitHub Packages にある。`read:packages` 権限のトークンを `~/.gradle/gradle.properties` に書く（コミットしない）。
 
 ```properties
 gpr.user=<GitHub のユーザー名>
@@ -156,7 +156,7 @@ const target = await pickTarget({ screen: 'Checkout' }); // キャンセル時�
 ```ruby
 pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.3.0'
 ```
-- Android: `com.feedpulse:feedpulse-picker:0.3.0` に依存する。GitHub Packages（`https://maven.pkg.github.com/lv-kit/feedpulse-android`）から取得するので、利用アプリの `android/build.gradle` の `allprojects.repositories` に次を追加する（`read:packages` 権限のトークンが要る）。
+- Android: `com.feedpulse:feedpulse-picker:0.4.0` に依存する。GitHub Packages（`https://maven.pkg.github.com/lv-kit/feedpulse-android`）から取得するので、利用アプリの `android/build.gradle` の `allprojects.repositories` に次を追加する（`read:packages` 権限のトークンが要る）。
 
 ```groovy
 maven {
