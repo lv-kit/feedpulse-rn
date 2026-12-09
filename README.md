@@ -167,6 +167,7 @@ maven {
     }
 }
 ```
+- `feedpulse-picker` 0.4.0 は Kotlin 2.5.0 / AGP 9.5.3 でビルドされている。Kotlin 2.5 系より古いコンパイラを使うアプリは成果物を読み込めず、Android のビルドが失敗する可能性があるため、利用アプリの Kotlin も更新する。
 - アプリ証明用に、iOS は DeviceCheck / CryptoKit（OS 標準）をリンクし、Android は `com.google.android.play:integrity:1.6.0`（Maven Central / Google）に依存する。
 - 最低 iOS は 15.0（iOS SDK に合わせる）。
 - 上限値 (`TARGET_LIMITS`) は web main の `packages/shared/src/context.ts` と一致済み（id 128 / label 200 / screen,path 512）。サーバーは id・path 超過で target ごと捨てる。screen は上限超過、または `Settings:Profile` のように http / https 以外の scheme 付きなら screen だけを送らない（target は残る）。
