@@ -15,5 +15,5 @@ Pod::Spec.new do |s|
   s.dependency "React-Core"
   s.frameworks = "DeviceCheck", "CryptoKit"
   # iOS SDK は CocoaPods の podspec（lv-kit/feedpulse-ios）。利用側の Podfile に :git と :tag の指定が要る（README 参照）。
-  s.dependency "Feedpulse", ">= 0.1.1", "< 1.0"
+  s.dependency "Feedpulse", ">= 0.3.0", "< 1.0"
 end

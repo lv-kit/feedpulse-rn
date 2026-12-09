@@ -25,7 +25,7 @@ npm install @stargazy/feedpulse-rn
 `ios/Podfile` に、ネイティブ SDK（`Feedpulse`）を Git のタグで指定して追加する（CocoaPods のトランクには未公開）。
 
 ```ruby
-pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.1.1'
+pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.3.0'
 ```
 
 ```bash
@@ -34,7 +34,7 @@ cd ios && pod install
 
 ### 3. Android
 
-ネイティブ SDK（`com.feedpulse:feedpulse-picker:0.1.1`）は GitHub Packages にある。`read:packages` 権限のトークンを `~/.gradle/gradle.properties` に書く（コミットしない）。
+ネイティブ SDK（`com.feedpulse:feedpulse-picker:0.4.0`）は GitHub Packages にある。`read:packages` 権限のトークンを `~/.gradle/gradle.properties` に書く（コミットしない）。
 
 ```properties
 gpr.user=<GitHub のユーザー名>
@@ -45,7 +45,7 @@ gpr.key=<read:packages 権限のトークン>
 
 ```groovy
 maven {
-    url = uri("https://maven.pkg.github.com/lv-kit/feedpulse-android")
+    url = uri("https://maven.pkg.github.com/stargazy-xyz/feedpulse-android")
     credentials {
         username = project.findProperty("gpr.user")
         password = project.findProperty("gpr.key")
@@ -154,20 +154,21 @@ const target = await pickTarget({ screen: 'Checkout' }); // キャンセル時�
 - iOS: `Feedpulse`（CocoaPods, stargazy-xyz/feedpulse-ios）に依存する。トランクには未公開なので、利用アプリの `ios/Podfile` に次を追加する。
 
 ```ruby
-pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.1.1'
+pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.3.0'
 ```
-- Android: `com.feedpulse:feedpulse-picker:0.1.1` に依存する。GitHub Packages（`https://maven.pkg.github.com/lv-kit/feedpulse-android`）から取得するので、利用アプリの `android/build.gradle` の `allprojects.repositories` に次を追加する（`read:packages` 権限のトークンが要る）。
+- Android: `com.feedpulse:feedpulse-picker:0.4.0` に依存する。GitHub Packages（`https://maven.pkg.github.com/stargazy-xyz/feedpulse-android`）から取得するので、利用アプリの `android/build.gradle` の `allprojects.repositories` に次を追加する（`read:packages` 権限のトークンが要る）。
 
 ```groovy
 maven {
-    url = uri("https://maven.pkg.github.com/lv-kit/feedpulse-android")
+    url = uri("https://maven.pkg.github.com/stargazy-xyz/feedpulse-android")
     credentials {
         username = project.findProperty("gpr.user")
         password = project.findProperty("gpr.key")
     }
 }
 ```
-- アプリ証明用に、iOS は DeviceCheck / CryptoKit（OS 標準）をリンクし、Android は `com.google.android.play:integrity:1.5.0`（Maven Central / Google）に依存する。
+- `feedpulse-picker` 0.4.0 は Kotlin 2.5.0 / AGP 9.5.3 でビルドされている。Kotlin 2.5 系より古いコンパイラを使うアプリは成果物を読み込めず、Android のビルドが失敗する可能性があるため、利用アプリの Kotlin も更新する。
+- アプリ証明用に、iOS は DeviceCheck / CryptoKit（OS 標準）をリンクし、Android は `com.google.android.play:integrity:1.6.0`（Maven Central / Google）に依存する。
 - 最低 iOS は 15.0（iOS SDK に合わせる）。
 - 上限値 (`TARGET_LIMITS`) は web main の `packages/shared/src/context.ts` と一致済み（id 128 / label 200 / screen,path 512）。サーバーは id・path 超過で target ごと捨てる。screen は上限超過、または `Settings:Profile` のように http / https 以外の scheme 付きなら screen だけを送らない（target は残る）。
 
