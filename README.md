@@ -25,7 +25,7 @@ npm install @stargazy/feedpulse-rn
 `ios/Podfile` に、ネイティブ SDK（`Feedpulse`）を Git のタグで指定して追加する（CocoaPods のトランクには未公開）。
 
 ```ruby
-pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.3.0'
+pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.3.1'
 ```
 
 ```bash
@@ -52,6 +52,21 @@ maven {
     }
 }
 ```
+
+`feedpulse-picker` 0.4.0 は Kotlin 2.5.0 でビルドされているため、利用アプリも Kotlin 2.5.0 を使う。React Native 0.88 の既定は Kotlin 2.2.0 で、そのままだと `:stargazy_feedpulse-rn:compileDebugKotlin` が `Module was compiled with an incompatible version of Kotlin` で失敗する。`android/build.gradle` の `buildscript` で版を指定する。
+
+```groovy
+buildscript {
+    ext {
+        kotlinVersion = "2.5.0"
+    }
+    dependencies {
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0")
+    }
+}
+```
+
+テンプレートの `ext` と `dependencies` にある他の項目は残し、`kotlinVersion` と `kotlin-gradle-plugin` の行だけを書き換える。
 
 ### 4. ビルドし直す
 
@@ -154,7 +169,7 @@ const target = await pickTarget({ screen: 'Checkout' }); // キャンセル時�
 - iOS: `Feedpulse`（CocoaPods, stargazy-xyz/feedpulse-ios）に依存する。トランクには未公開なので、利用アプリの `ios/Podfile` に次を追加する。
 
 ```ruby
-pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.3.0'
+pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.3.1'
 ```
 - Android: `com.feedpulse:feedpulse-picker:0.4.0` に依存する。GitHub Packages（`https://maven.pkg.github.com/stargazy-xyz/feedpulse-android`）から取得するので、利用アプリの `android/build.gradle` の `allprojects.repositories` に次を追加する（`read:packages` 権限のトークンが要る）。
 
@@ -167,13 +182,13 @@ maven {
     }
 }
 ```
-- `feedpulse-picker` 0.4.0 は Kotlin 2.5.0 / AGP 9.5.3 でビルドされている。Kotlin 2.5 系より古いコンパイラを使うアプリは成果物を読み込めず、Android のビルドが失敗する可能性があるため、利用アプリの Kotlin も更新する。
+- `feedpulse-picker` 0.4.0 は Kotlin 2.5.0 / AGP 9.5.3 でビルドされている。利用アプリの Kotlin は 2.5.0 を指定する（導入手順の「3. Android」）。
 - アプリ証明用に、iOS は DeviceCheck / CryptoKit（OS 標準）をリンクし、Android は `com.google.android.play:integrity:1.6.0`（Maven Central / Google）に依存する。
 - 最低 iOS は 15.0（iOS SDK に合わせる）。
 - 上限値 (`TARGET_LIMITS`) は web main の `packages/shared/src/context.ts` と一致済み（id 128 / label 200 / screen,path 512）。サーバーは id・path 超過で target ごと捨てる。screen は上限超過、または `Settings:Profile` のように http / https 以外の scheme 付きなら screen だけを送らない（target は残る）。
 
 ## 検証範囲
 
-契約 fixture を使った単体テスト（HTTP とアプリ証明を差し替え）、`oxlint`、`tsc`、`npm pack --dry-run` はリリース前にローカルで確認している（検証用CIは置かない）。**実機の App Attest / Play Integrity の動作と、ネイティブコード（Swift / Kotlin）のビルドは未検証**（ローカル検証は JS のみ。実機・実サーバーでの疎通は手作業で確認が必要）。
+契約 fixture を使った単体テスト（HTTP とアプリ証明を差し替え）、`oxlint`、`tsc`、`npm pack --dry-run` はリリース前にローカルで確認している（検証用CIは置かない）。ネイティブコード（Swift / Kotlin）は、React Native 0.88.2 のアプリで Android の debug ビルド（Kotlin 2.5.0）と iOS シミュレーター向け Debug ビルドが通ることを確認している。**実行時の動作、release ビルド、実機の App Attest / Play Integrity は未検証**（実機・実サーバーでの疎通は手作業で確認が必要）。
 
 テストは web の契約 fixture（`src/__tests__/fixtures/contract.json`。正本は feedpulse-web の `packages/shared/src/native/fixtures/`）を読み、HTTP とアプリ証明を差し替えて検証する。
